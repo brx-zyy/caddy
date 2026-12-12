@@ -37,6 +37,7 @@ jobs:
           } | tee evidence/environment.txt
       - name: Build Caddy
         run: |
+          set -o pipefail
           go build -v -o ./caddy ./cmd/caddy
           ./caddy version | tee evidence/caddy-version.txt
       - name: Test FastCGI package
