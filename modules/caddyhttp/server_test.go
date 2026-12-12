@@ -1836,18 +1836,27 @@ func TestServer_ClosedRequestBodyDoesNotDesyncHTTP1(t *testing.T) {
 	const firstChunkSize = 1024
 
 	for _, tc := range []struct {
-		name    string
-		chunked bool
-		bodyLen int
+		name             string
+		chunked          bool
+		bodyLen          int
+		readIdleTimeout  caddy.Duration
+		enableFullDuplex bool
 	}{
-		{name: "fixed length above drain limit", bodyLen: 1 << 20},
-		{name: "chunked above drain limit", chunked: true, bodyLen: 1 << 20},
+		{name: "fixed length no idle wrapper default duplex", bodyLen: 1 << 20},
+		{name: "fixed length idle wrapper default duplex", bodyLen: 1 << 20, readIdleTimeout: caddy.Duration(time.Minute)},
+		{name: "fixed length no idle wrapper full duplex", bodyLen: 1 << 20, enableFullDuplex: true},
+		{name: "fixed length idle wrapper full duplex", bodyLen: 1 << 20, readIdleTimeout: caddy.Duration(time.Minute), enableFullDuplex: true},
+		{name: "chunked no idle wrapper default duplex", chunked: true, bodyLen: 1 << 20},
+		{name: "chunked idle wrapper default duplex", chunked: true, bodyLen: 1 << 20, readIdleTimeout: caddy.Duration(time.Minute)},
+		{name: "chunked no idle wrapper full duplex", chunked: true, bodyLen: 1 << 20, enableFullDuplex: true},
+		{name: "chunked idle wrapper full duplex", chunked: true, bodyLen: 1 << 20, readIdleTimeout: caddy.Duration(time.Minute), enableFullDuplex: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			secondRequest := make(chan struct{}, 1)
 			server := &Server{
-				ReadIdleTimeout: caddy.Duration(time.Minute),
-				logger:          zap.NewNop(),
+				ReadIdleTimeout:  tc.readIdleTimeout,
+				EnableFullDuplex: tc.enableFullDuplex,
+				logger:           zap.NewNop(),
 				errorLogger:     zap.NewNop(),
 				primaryHandlerChain: HandlerFunc(func(w http.ResponseWriter, r *http.Request) error {
 					switch r.URL.Path {
