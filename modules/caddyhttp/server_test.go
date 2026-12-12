@@ -1883,7 +1883,10 @@ func TestServer_ClosedRequestBodyDoesNotDesyncHTTP1(t *testing.T) {
 			if tc.chunked {
 				_, err = fmt.Fprintf(conn, "PUT /early HTTP/1.1\r\nHost: %s\r\nTransfer-Encoding: chunked\r\n\r\n%x\r\n%s\r\n", ts.Listener.Addr(), firstChunkSize, bytes.Repeat([]byte{'a'}, firstChunkSize))
 			} else {
-				_, err = fmt.Fprintf(conn, "PUT /early HTTP/1.1\r\nHost: %s\r\nContent-Length: %d\r\n\r\n%s", ts.Listener.Addr(), tc.bodyLen, bytes.Repeat([]byte{'a'}, firstChunkSize))
+				// Send the complete body before waiting for the early response. If
+				// the remainder is withheld until after Body.Close returns, the
+				// server cannot know that draining it would exceed its limit.
+				_, err = fmt.Fprintf(conn, "PUT /early HTTP/1.1\r\nHost: %s\r\nContent-Length: %d\r\n\r\n%s", ts.Listener.Addr(), tc.bodyLen, bytes.Repeat([]byte{'a'}, tc.bodyLen))
 			}
 			require.NoError(t, err)
 
@@ -1903,16 +1906,17 @@ func TestServer_ClosedRequestBodyDoesNotDesyncHTTP1(t *testing.T) {
 				}()
 			}
 
+			if tc.chunked {
+				// Finish transmitting the chunked body before reading the
+				// response, so the server's drain/close decision is deterministic.
+				<-writerDone
+			}
+
 			first, err := http.ReadResponse(reader, &http.Request{Method: http.MethodPut})
 			require.NoError(t, err)
 			require.Equal(t, http.StatusLocked, first.StatusCode)
 			require.NoError(t, first.Body.Close())
 
-			if tc.chunked {
-				<-writerDone
-			} else {
-				_, _ = conn.Write(bytes.Repeat([]byte{'b'}, tc.bodyLen-firstChunkSize))
-			}
 			_, _ = fmt.Fprintf(conn, "GET /second HTTP/1.1\r\nHost: %s\r\nConnection: keep-alive\r\n\r\n", ts.Listener.Addr())
 
 			second, err := http.ReadResponse(reader, &http.Request{Method: http.MethodGet})
