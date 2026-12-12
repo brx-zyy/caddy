@@ -40,11 +40,17 @@ jobs:
           go build -v -o ./caddy ./cmd/caddy
           ./caddy version | tee evidence/caddy-version.txt
       - name: Test FastCGI package
-        run: go test -count=1 -v ./modules/caddyhttp/reverseproxy/fastcgi 2>&1 | tee evidence/f13-package-tests.log
+        run: |
+          set -o pipefail
+          go test -count=1 -v ./modules/caddyhttp/reverseproxy/fastcgi 2>&1 | tee evidence/f13-package-tests.log
       - name: Test intercept package
-        run: go test -count=1 -v ./modules/caddyhttp/intercept 2>&1 | tee evidence/f15-package-tests.log
+        run: |
+          set -o pipefail
+          go test -count=1 -v ./modules/caddyhttp/intercept 2>&1 | tee evidence/f15-package-tests.log
       - name: Test HTTP server package
-        run: go test -count=1 -v ./modules/caddyhttp 2>&1 | tee evidence/f01-package-tests.log
+        run: |
+          set -o pipefail
+          go test -count=1 -v ./modules/caddyhttp 2>&1 | tee evidence/f01-package-tests.log
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
