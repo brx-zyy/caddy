@@ -3,6 +3,7 @@ package intercept
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -27,7 +28,7 @@ func TestSecurityF15UnboundedResponseBuffering(t *testing.T) {
 	start := make(chan struct{})
 	entered := make(chan struct{}, concurrentRequests)
 	var wg sync.WaitGroup
-	errs := make(chan error, concurrentRequests)
+	errs := make(chan error, concurrentRequests*2)
 
 	for i := 0; i < concurrentRequests; i++ {
 		wg.Add(1)
@@ -72,14 +73,11 @@ func TestSecurityF15UnboundedResponseBuffering(t *testing.T) {
 	t.Logf("SECURITY OBSERVATION: %d concurrent intercepted responses each buffer %d bytes before downstream writing (aggregate response buffering: %d bytes)", concurrentRequests, bodySize, concurrentRequests*bodySize)
 }
 
-type securityTestError string
-
-func (e securityTestError) Error() string { return string(e) }
 
 func errStatus(status int) error {
-	return securityTestError("unexpected downstream status: " + http.StatusText(status))
+	return fmt.Errorf("unexpected downstream status: got %d (%s), want 201", status, http.StatusText(status))
 }
 
 func errBodySize(size int) error {
-	return securityTestError("unexpected downstream body size: " + http.StatusText(size))
+	return fmt.Errorf("unexpected downstream body size: got %d, want %d", size, 8<<20)
 }
