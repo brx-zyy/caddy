@@ -25,6 +25,7 @@ func TestSecurityF15UnboundedResponseBuffering(t *testing.T) {
 		logger:         zap.NewNop(),
 	}
 	start := make(chan struct{})
+	entered := make(chan struct{}, concurrentRequests)
 	var wg sync.WaitGroup
 	errs := make(chan error, concurrentRequests)
 
@@ -41,6 +42,7 @@ func TestSecurityF15UnboundedResponseBuffering(t *testing.T) {
 				if err != nil {
 					return err
 				}
+				entered <- struct{}{}
 				<-start // hold all per-request response buffers concurrently
 				return nil
 			})
@@ -55,8 +57,10 @@ func TestSecurityF15UnboundedResponseBuffering(t *testing.T) {
 		}()
 	}
 
-	// All handlers reach the barrier only after their full body has been
-	// accepted by the interceptor's ResponseRecorder.
+	// Wait until every response has been fully buffered before releasing any.
+	for i := 0; i < concurrentRequests; i++ {
+		<-entered
+	}
 	close(start)
 	wg.Wait()
 	close(errs)
