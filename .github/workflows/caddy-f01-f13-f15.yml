@@ -1,0 +1,55 @@
+name: Caddy F-01 F-13 F-15 validation
+
+on:
+  push:
+    branches:
+      - security-validation/f01-f13-f15
+    paths:
+      - ".github/workflows/caddy-f01-f13-f15.yml"
+      - "modules/caddyhttp/server.go"
+      - "modules/caddyhttp/reverseproxy/fastcgi/**"
+      - "modules/caddyhttp/intercept/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: Build and targeted package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout audited branch
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Record source revision
+        run: |
+          mkdir -p evidence
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "go=$(go version)"
+            echo "date=$(date -u +%FT%TZ)"
+          } | tee evidence/environment.txt
+      - name: Build Caddy
+        run: |
+          go build -v -o ./caddy ./cmd/caddy
+          ./caddy version | tee evidence/caddy-version.txt
+      - name: Test FastCGI package
+        run: go test -count=1 -v ./modules/caddyhttp/reverseproxy/fastcgi 2>&1 | tee evidence/f13-package-tests.log
+      - name: Test intercept package
+        run: go test -count=1 -v ./modules/caddyhttp/intercept 2>&1 | tee evidence/f15-package-tests.log
+      - name: Test HTTP server package
+        run: go test -count=1 -v ./modules/caddyhttp 2>&1 | tee evidence/f01-package-tests.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: caddy-f01-f13-f15-baseline-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
