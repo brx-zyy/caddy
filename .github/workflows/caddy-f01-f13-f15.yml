@@ -58,18 +58,7 @@ jobs:
       - name: Isolate HTTP/1 early-body-close configuration matrix
         run: |
           set -o pipefail
-          go test -count=1 -run '^TestSecurityHTTP1EarlyBodyCloseMatrix        run: |
-          set -o pipefail
-          go test -count=1 -v ./modules/caddyhttp 2>&1 | tee evidence/f01-package-tests.log
-      - name: Preserve evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: caddy-f01-f13-f15-baseline-evidence
-          path: evidence/
-          if-no-files-found: warn
-          retention-days: 14
- -v ./modules/caddyhttp 2>&1 | tee evidence/http1-body-close-matrix.log
+          go test -count=1 -run '^TestSecurityHTTP1EarlyBodyCloseMatrix$' -v ./modules/caddyhttp 2>&1 | tee evidence/http1-body-close-matrix.log
       - name: Test HTTP server package
         run: |
           set -o pipefail
