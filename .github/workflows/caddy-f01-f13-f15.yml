@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/caddy-f01-f13-f15.yml"
       - "modules/caddyhttp/server.go"
+      - "modules/caddyhttp/server_test.go"
       - "modules/caddyhttp/server_security_test.go"
       - "modules/caddyhttp/reverseproxy/fastcgi/**"
       - "modules/caddyhttp/intercept/**"
