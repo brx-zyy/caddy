@@ -2,6 +2,7 @@ package caddyhttp
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -66,7 +67,7 @@ func TestSecurityHTTP1EarlyBodyCloseMatrix(t *testing.T) {
 					require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
 					reader := bufio.NewReader(conn)
 
-					body := string(make([]byte, 1<<20))
+					body := string(bytes.Repeat([]byte{'a'}, 1<<20))
 					if chunked {
 						_, err = fmt.Fprintf(conn, "PUT /early HTTP/1.1\r\nHost: %s\r\nTransfer-Encoding: chunked\r\n\r\n%x\r\n%s\r\n0\r\n\r\n", ts.Listener.Addr(), len(body), body)
 					} else {
