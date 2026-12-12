@@ -52,18 +52,7 @@ jobs:
       - name: Test focused F-01 strict SNI edge cases
         run: |
           set -o pipefail
-          go test -count=1 -run '^TestSecurityF01StrictSNIHostEmptyValues        run: |
-          set -o pipefail
-          go test -count=1 -v ./modules/caddyhttp 2>&1 | tee evidence/f01-package-tests.log
-      - name: Preserve evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: caddy-f01-f13-f15-baseline-evidence
-          path: evidence/
-          if-no-files-found: warn
-          retention-days: 14
- -v ./modules/caddyhttp 2>&1 | tee evidence/f01-focused-test.log
+          go test -count=1 -run '^TestSecurityF01StrictSNIHostEmptyValues$' -v ./modules/caddyhttp 2>&1 | tee evidence/f01-focused-test.log
       - name: Test HTTP server package
         run: |
           set -o pipefail
